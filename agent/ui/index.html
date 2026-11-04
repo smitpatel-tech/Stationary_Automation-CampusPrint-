@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>CampusPrint Desktop</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #4f46e5;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--text);
+      margin: 0; padding: 20px; font-size: 13px;
+    }
+    .header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 20px;
+    }
+    .title { font-size: 18px; font-weight: 800; color: var(--primary); }
+
+    .status-badge {
+      padding: 4px 10px; border-radius: 12px; font-weight: 600; font-size: 12px;
+    }
+    .status-badge.connected    { background: #dcfce7; color: #166534; }
+    .status-badge.reconnecting { background: #fef9c3; color: #854d0e; }
+    .status-badge.unpaired     { background: #f1f5f9; color: #64748b; border: 1px solid var(--border); }
+
+    .header-actions { display: flex; align-items: center; gap: 10px; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 16px; margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .card-title { font-size: 14px; font-weight: 700; margin: 0 0 12px 0; }
+
+    .printer-row {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 10px 0; border-bottom: 1px solid var(--border);
+    }
+    .printer-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .p-name { font-weight: 600; }
+    .p-os { font-size: 11px; color: var(--muted); margin-top: 2px; }
+
+    .p-state { display: flex; align-items: center; gap: 6px; font-weight: 500; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    .dot.idle     { background: #22c55e; }
+    .dot.printing { background: #f59e0b; }
+    .dot.error    { background: #ef4444; }
+    .dot.off      { background: #94a3b8; }
+
+    .stats { display: flex; gap: 20px; }
+    .stat { flex: 1; }
+    .stat-val { font-size: 20px; font-weight: 800; }
+    .stat-lbl { font-size: 11px; color: var(--muted); text-transform: uppercase; }
+
+    .footer { text-align: center; color: var(--muted); font-size: 11px; margin-top: 20px; }
+
+    /* View toggling — both hidden until JS sets the correct one */
+    #pairView { display: none; }
+    #mainView  { display: none; }
+
+    /* Pairing form card */
+    .pair-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 8px; padding: 24px; margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+      max-width: 420px; margin-left: auto; margin-right: auto;
+    }
+    .pair-card h2 {
+      margin: 0 0 6px; font-size: 16px; font-weight: 700; color: var(--primary);
+    }
+    .pair-card p { margin: 0 0 16px; color: var(--muted); line-height: 1.5; }
+
+    .form-row { margin-bottom: 12px; }
+    .form-row label { display: block; font-weight: 600; margin-bottom: 4px; }
+    .form-row input {
+      width: 100%; box-sizing: border-box;
+      padding: 8px 10px; border: 1px solid var(--border);
+      border-radius: 6px; font-size: 13px; font-family: inherit;
+      background: var(--bg);
+    }
+    .form-row input:focus { outline: 2px solid var(--primary); border-color: transparent; }
+
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 16px; border-radius: 6px; border: none;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; width: 100%; }
+    .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-danger  { background: #fee2e2; color: #991b1b; }
+
+    #pairError {
+      margin-top: 10px; padding: 8px 12px;
+      background: #fee2e2; color: #991b1b;
+      border-radius: 6px; font-size: 12px; display: none;
+    }
+    #pairSuccess {
+      margin-top: 10px; padding: 8px 12px;
+      background: #dcfce7; color: #166534;
+      border-radius: 6px; font-size: 12px; display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="title">CampusPrint</div>
+    <div class="header-actions">
+      <div id="connStatus" class="status-badge unpaired">● Not paired</div>
+      <button id="unpairBtn" class="btn btn-danger" style="display:none">Unpair</button>
+    </div>
+  </div>
+
+  <!-- ── Pairing View (shown when agent.key is absent) ── -->
+  <div id="pairView">
+    <div class="pair-card">
+      <h2>Pair this agent</h2>
+      <p>
+        Go to your shop's manager dashboard → Settings → Generate pairing code.
+        Enter the 8-character code and a friendly name for this PC.
+      </p>
+
+      <div class="form-row">
+        <label for="pairCode">Pairing code</label>
+        <input id="pairCode" type="text" maxlength="8" placeholder="e.g. AB12CD34"
+               autocomplete="off" spellcheck="false">
+      </div>
+      <div class="form-row">
+        <label for="pairName">Agent name</label>
+        <input id="pairName" type="text" maxlength="64" placeholder="e.g. Front Counter PC"
+               autocomplete="off">
+      </div>
+
+      <button id="pairBtn" class="btn btn-primary">Pair</button>
+      <div id="pairError"></div>
+      <div id="pairSuccess"></div>
+    </div>
+  </div>
+
+  <!-- ── Main / Operational View (shown when paired) ── -->
+  <div id="mainView">
+    <div class="card">
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-lbl">Jobs Today</div>
+          <div id="jobsToday" class="stat-val">0</div>
+        </div>
+        <div class="stat">
+          <div class="stat-lbl">Errors</div>
+          <div id="errorsToday" class="stat-val">0</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 class="card-title">Printers</h3>
+      <div id="printerList">
+        <div style="color: var(--muted); text-align: center; padding: 20px;">Waiting for config...</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="footer">
+    Manage settings on the web dashboard.<br>
+    Close this window to minimize to system tray.
+  </div>
+
+  <script src="./renderer.js"></script>
+</body>
+</html>

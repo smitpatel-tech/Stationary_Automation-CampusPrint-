@@ -1,0 +1,42 @@
+{
+  "name": "campusprint-agent",
+  "version": "0.0.1",
+  "description": "CampusPrint printer agent — multi-worker polling loop with DRY_RUN support",
+  "type": "module",
+  "main": "dist/main.js",
+  "scripts": {
+    "test-print": "tsx src/testPrint.ts",
+    "printers": "tsx src/listPrinters.ts",
+    "build": "tsc",
+    "start": "tsc && electron .",
+    "pack": "tsc && electron-builder --dir",
+    "dist": "tsc && electron-builder"
+  },
+  "build": {
+    "appId": "com.campusprint.agent",
+    "productName": "CampusPrint Desktop Agent",
+    "directories": {
+      "output": "release"
+    },
+    "win": {
+      "target": "nsis"
+    },
+    "files": [
+      "dist/**/*",
+      "ui/**/*",
+      "package.json"
+    ]
+  },
+  "dependencies": {
+    "pdf-lib": "^1.17.1",
+    "pdf-to-printer": "^5.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.3",
+    "dotenv": "^18.0.5",
+    "electron": "^44.5.1",
+    "electron-builder": "^26.15.3",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3"
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "name": "CampusPrint",
+  "short_name": "CampusPrint",
+  "description": "Send documents to print at your campus stationery shop",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#4f46e5",
+  "icons": [
+    { "src": "/icon.svg",    "sizes": "any",     "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-192.png","sizes": "192x192", "type": "image/png",     "purpose": "any maskable" },
+    { "src": "/icon-512.png","sizes": "512x512", "type": "image/png",     "purpose": "any maskable" }
+  ],
+  "share_target": {
+    "action": "/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text":  "text",
+      "url":   "url",
+      "files": [
+        {
+          "name": "files",
+          "accept": ["application/pdf", ".pdf", "image/jpeg", "image/png", ".jpg", ".jpeg", ".png"]
+        }
+      ]
+    }
+  }
+}
